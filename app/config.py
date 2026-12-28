@@ -40,6 +40,7 @@ class Settings(BaseSettings):
     # touch dev data. Optional at the type level; tests fail clearly if unset.
     test_database_url: SecretStr | None = None
     test_redis_url: SecretStr | None = None
+    admin_api_key: SecretStr | None = None
 
 
 @lru_cache

@@ -1,3 +1,6 @@
+
+from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 import asyncio
 import contextlib
 from collections.abc import AsyncIterator
@@ -97,6 +100,13 @@ def create_app() -> FastAPI:
         return response
 
     errors.register(app)
+    @app.exception_handler(RedisError)
+    async def redis_unavailable(request: Request, exc: RedisError) -> JSONResponse:
+        return JSONResponse(
+            status_code=503,
+            content={"detail": "temporarily unavailable, retry shortly"},
+            headers={"Retry-After": "1"},
+        )
     app.include_router(health.router)
     app.include_router(pools.router)
     app.include_router(reservations.router)

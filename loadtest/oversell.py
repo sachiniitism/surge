@@ -87,6 +87,7 @@ async def run(args: argparse.Namespace) -> int:
     label = "measured phase" if args.fill_first else "all requests"
     print(f"Requests fired:     {args.requests} ({label})")
     print(f"Pool capacity:      {args.capacity}")
+    print(f"Pool id:            {pool_id}")
     print(f"Status counts:      {dict(sorted(statuses.items(), key=str))}")
     print(f"Successful (201):   {successes} (including fill phase)")
     print(f"Oversold units:     {max(successes - args.capacity, 0)}")

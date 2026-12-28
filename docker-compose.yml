@@ -11,7 +11,11 @@ services:
       retries: 10
 
   api:
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
     build: .
+    restart: unless-stopped
     env_file: .env
     environment:
       # Inside the compose network Redis is reachable by service name.

@@ -1,14 +1,40 @@
+import secrets
 from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, Header, HTTPException
 from pydantic import BaseModel
 
 from app.api.dependencies import get_outbox_repo
+from app.config import get_settings
 from app.core.outbox.repository import OutboxRepository
 
-router = APIRouter(prefix="/admin", tags=["admin"])
+def require_admin_key(
+    authorization: Annotated[str | None, Header()] = None,
+) -> None:
+    """Gate for every /admin route: a static key sent as a Bearer token.
+
+    With no key configured the admin API is switched off (503) rather than
+    left open. An empty key counts as not configured."""
+    key = get_settings().admin_api_key
+    if key is None or not key.get_secret_value():
+        raise HTTPException(503, "admin API is disabled: no ADMIN_API_KEY configured")
+
+    scheme, _, token = (authorization or "").partition(" ")
+    # compare_digest takes the same time however many leading characters match
+    if scheme.lower() != "bearer" or not secrets.compare_digest(
+        token.encode(), key.get_secret_value().encode()
+    ):
+        raise HTTPException(
+            401,
+            "invalid or missing admin credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+router = APIRouter(
+    prefix="/admin", tags=["admin"], dependencies=[Depends(require_admin_key)]
+)
 
 class FailedEventResponse(BaseModel):
     id: UUID
